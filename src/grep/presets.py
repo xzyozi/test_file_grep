@@ -24,10 +24,10 @@ class SearchPresets:
             return
 
         try:
-            with open(cls.PRESETS_FILE, 'r', encoding='utf-8') as f:
+            with open(cls.PRESETS_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 for cat_info in data:
-                    items = cat_info.get('items', [])
+                    items = cat_info.get("items", [])
                     for label, pattern, is_regex in items:
                         cls._presets.append((label, pattern, is_regex))
         except (json.JSONDecodeError, ValueError, Exception):
@@ -44,7 +44,7 @@ class SearchPresets:
     def get_by_label(cls, label: str) -> Tuple[str, bool]:
         """ラベル名から検索パターンを取得します。"""
         cls._load_presets_if_needed()
-        for l, p, r in (cls._presets or []):
+        for l, p, r in cls._presets or []:
             if l == label:
                 return p, r
         return "", False
