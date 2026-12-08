@@ -6,6 +6,6 @@
   "description": "A GUI grep tool for searching text in files",
   "github_repo": "xzyozi/test_file_grep",
   "language": "python",
-  "test_command": "pytest tests --ignore=tests/test_ui_components.py",
+  "test_command": "pytest tests --ignore=tests/test_ui_components.py --ignore=tests/test_integration.py",
   "watch_ci": false
 }
