@@ -1,6 +1,8 @@
 import json
 import os
+
 import pytest
+
 from src.grep.presets import SearchPresets
 
 
@@ -69,3 +71,39 @@ def test_caching_mechanism(mock_presets_env):
 
     assert first_call == second_call
     assert len(second_call) == 2
+
+
+def test_get_all_returns_copy_independent_of_cache(mock_presets_env, monkeypatch):
+    """5. 回帰: 戻り値のリストを変更しても、次回の get_all() の結果に影響しないか。"""
+    monkeypatch.setattr(SearchPresets, "_presets", None)
+
+    first = SearchPresets.get_all()
+    first.append(("Injected", "X", False))
+    first.clear()
+
+    second = SearchPresets.get_all()
+
+    assert len(second) == 2
+    assert second[0] == ("Hit One", r"^HIT1", True)
+    assert second[1] == ("Hit Two", r"HIT2$", False)
+
+
+def test_invalid_item_does_not_leave_partial_presets(tmp_path, monkeypatch):
+    """6. 回帰: 不正要素を含む JSON では、先に読めた要素が残らず空リストになるか。"""
+    presets_file = tmp_path / "partial.json"
+    data = [
+        {
+            "category": "Mixed",
+            "items": [
+                ["Valid", r"VALID", False],
+                ["Broken", r"BROKEN"],  # 要素数が 3 ではない
+            ],
+        }
+    ]
+    presets_file.write_text(json.dumps(data), encoding="utf-8")
+
+    monkeypatch.setattr(SearchPresets, "_presets", None)
+    monkeypatch.setattr(SearchPresets, "PRESETS_FILE", str(presets_file))
+
+    assert SearchPresets.get_all() == []
+    assert SearchPresets.get_by_label("Valid") == ("", False)
