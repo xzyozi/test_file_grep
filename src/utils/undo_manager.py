@@ -5,6 +5,7 @@ from src.core.event_dispatcher import EventDispatcher
 
 class UndoableCommand(ABC):
     """An interface for a command that can be undone."""
+
     @abstractmethod
     def execute(self) -> None:
         """Executes the command."""
@@ -15,8 +16,10 @@ class UndoableCommand(ABC):
         """Undoes the command."""
         pass
 
+
 class UndoManager:
     """Manages undo and redo operations using command objects."""
+
     def __init__(self, event_dispatcher: EventDispatcher):
         self.undo_stack: list[UndoableCommand] = []
         self.redo_stack: list[UndoableCommand] = []
@@ -43,7 +46,12 @@ class UndoManager:
         if not self.can_redo():
             return
         command = self.redo_stack.pop()
-        command.execute()
+        try:
+            command.execute()
+        except BaseException:
+            # 失敗したコマンドを redo_stack に戻し、例外はそのまま再送出する。
+            self.redo_stack.append(command)
+            raise
         self.undo_stack.append(command)
         self._dispatch_update()
 
@@ -58,6 +66,5 @@ class UndoManager:
     def _dispatch_update(self) -> None:
         """Dispatches an event to notify UI about stack changes."""
         self.event_dispatcher.dispatch(
-            "UNDO_REDO_STACK_CHANGED",
-            {"can_undo": self.can_undo(), "can_redo": self.can_redo()}
+            "UNDO_REDO_STACK_CHANGED", {"can_undo": self.can_undo(), "can_redo": self.can_redo()}
         )
